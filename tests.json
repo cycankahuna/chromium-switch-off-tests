@@ -1,0 +1,25 @@
+{
+  "apps": ["TodoMVC-JavaScript-ES5", "TodoMVC-JavaScript-ES6-Webpack-Complex-DOM", "TodoMVC-WebComponents", "TodoMVC-React-Complex-DOM", "TodoMVC-React-Redux", "TodoMVC-Backbone", "TodoMVC-Angular-Complex-DOM", "TodoMVC-Vue", "TodoMVC-jQuery", "TodoMVC-Preact-Complex-DOM", "TodoMVC-Svelte-Complex-DOM", "TodoMVC-Lit-Complex-DOM", "NewsSite-Next", "NewsSite-Nuxt", "Editor-CodeMirror", "Editor-TipTap", "Charts-observable-plot", "Charts-chartjs", "React-Stockcharts-SVG", "Perf-Dashboard"],
+  "tests": [
+    { "id": "check-apps", "kind": "apps", "name": "Nothing changed (checks the test itself)", "tells": "how far two identical browsers differ by luck" },
+    { "id": "no-top-compiler", "kind": "apps", "name": "Engine's top-speed compiler off (TurboFan)", "tells": "what this part brings today", "changed": { "v8": "--no-turbofan" } },
+    { "id": "no-middle-compiler", "kind": "apps", "name": "Engine's middle compiler off (Maglev)", "tells": "what this part brings today", "changed": { "v8": "--no-maglev" } },
+    { "id": "no-shortcuts", "kind": "apps", "name": "Engine's remembered shortcuts off (inline caches)", "tells": "what this part brings today", "changed": { "v8": "--no-use-ic" } },
+    { "id": "memory-clearing-rare", "kind": "apps", "name": "Memory clearing made rare (64 MB of room)", "tells": "about the most to gain from faster memory clearing", "changed": { "v8": "--min-semi-space-size=64 --max-semi-space-size=64" } },
+    { "id": "drawing-free", "kind": "apps", "name": "Drawing switched off (pages stay invisible, 19 of 20 apps)", "tells": "the most to gain from faster styles, layout and painting", "leaveOut": ["React-Stockcharts-SVG"], "changed": { "pageScript": "if (self !== top) { const s = new CSSStyleSheet(); s.replaceSync('html{display:none!important}'); document.adoptedStyleSheets = [s]; }" } },
+    { "id": "quick-compiler-first", "kind": "apps", "name": "Quick compiler used from the first moment (Sparkplug)", "tells": "a switch that may already help", "changed": { "v8": "--always-sparkplug" } },
+    { "id": "coming-soon-features", "kind": "apps", "name": "Google's coming-soon engine features on", "tells": "a switch that may already help", "changed": { "v8": "--future" } },
+    { "id": "next-top-compiler", "kind": "apps", "name": "Google's next top compiler instead of today's (Turbolev)", "tells": "a switch that may already help", "changed": { "v8": "--turbolev" } },
+    { "id": "compile-sooner", "kind": "apps", "name": "Engine speeds code up 3 times sooner", "tells": "whether Google's own numbers are already the best", "changed": { "v8": "--invocation-count-for-maglev=333 --invocation-count-for-turbofan=1000 --minimum-invocations-after-ic-update=167" } },
+    { "id": "compile-later", "kind": "apps", "name": "Engine speeds code up 3 times later", "tells": "whether Google's own numbers are already the best", "changed": { "v8": "--invocation-count-for-maglev=3000 --invocation-count-for-turbofan=9000 --minimum-invocations-after-ic-update=1500" } },
+    { "id": "learn-at-once", "kind": "apps", "name": "Engine starts learning from the first call", "tells": "a switch that may already help", "changed": { "v8": "--no-lazy-feedback-allocation" } },
+    { "id": "no-ad-blocker", "kind": "apps", "name": "Helium's built-in ad blocker off", "tells": "what the ad blocker costs on pages without ads", "changed": { "adBlocker": false } },
+    { "id": "google-build", "kind": "apps", "name": "Google's own build of the same version", "tells": "what Helium gains or loses by its own changes and build", "changed": { "browser": "google" } },
+    { "id": "check-tabs", "kind": "tabs", "name": "Nothing changed (checks the test itself)", "tells": "how far two identical browsers differ by luck" },
+    { "id": "tabs-no-ad-blocker", "kind": "tabs", "name": "Helium's built-in ad blocker off", "tells": "what the ad blocker costs when the browser opens", "changed": { "adBlocker": false } },
+    { "id": "tabs-pages-dont-wait", "kind": "tabs", "name": "Ad blocker on, but pages don't wait for its lists", "tells": "how much of the ad blocker's cost is only waiting", "changed": { "blockerSettings": { "suspendUntilListsAreLoaded": false } } },
+    { "id": "tabs-google-build", "kind": "tabs", "name": "Google's own build of the same version", "tells": "what Helium gains or loses by its own changes and build", "changed": { "browser": "google" } },
+    { "id": "tabs-small-engine", "kind": "tabs", "name": "Engine in memory-saving mode", "tells": "how much memory the engine could give back", "changed": { "v8": "--optimize-for-size" } },
+    { "id": "tabs-shared-processes", "kind": "tabs", "name": "Tabs share 4 processes (removes a safety wall, for measuring only)", "tells": "what a separate process per website costs", "changed": { "switches": ["--disable-site-isolation-trials", "--renderer-process-limit=4"] } }
+  ]
+}
