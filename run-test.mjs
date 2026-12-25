@@ -157,7 +157,7 @@ async function tabs(b) {
       const said = await Promise.all(rest.map(t => new Promise(r => chrome.tabs.discard(t.id, () => r(chrome.runtime.lastError?.message ?? 'ok')))));
       return { of: rest.length, failed: said.find(s => s !== 'ok') ?? null, asleep: (await new Promise(r => chrome.tabs.query({ discarded: true }, r))).length }; })()`, x);
     if (slept.asleep < slept.of) problems.add(`only ${slept.asleep} of ${slept.of} tabs went to sleep: ${slept.failed}`);
-    await sleep(2500); numbers.asleepMB = memoryMB(await b.info());
+    await sleep(2500); numbers.asleepMB = memoryMB(await b.info()).all;
     now('going back to sleeping tabs'); const back = [];
     for (const n of new Set([2, Math.ceil(TABS / 2) + 1, TABS])) {   // go back to three different sleeping tabs, one after the other
       const mine = `//t${n}.localhost:`, at = await b.js(`(async () => { const t = (await new Promise(r => chrome.tabs.query({}, r))).find(t => t.url.includes('${mine}')); const at = Date.now(); chrome.tabs.update(t.id, { active: true }); return at; })()`, x);
@@ -174,6 +174,7 @@ async function run(side) {
     fs.cpSync(from, profile, { recursive: true }); fs.rmSync(path.join(profile, 'DevToolsActivePort'), { force: true });
     b = await open(cfg, test.kind === 'tabs' ? tabUrls()[0] : 'about:blank', profile);
     const out = await (test.kind === 'tabs' ? tabs : apps)(b, cfg);
+    const broken = Object.keys(out.numbers).filter(k => !Number.isFinite(out.numbers[k])); if (broken.length) throw new Error('not a number: ' + broken.join(', '));
     out.product = (await b.send('Browser.getVersion')).product; out.adBlocker = (await b.targets()).some(isBlocker);
     if (cfg.adBlocker === false && out.adBlocker) problems.add('the ad blocker was still on');
     if (cfg.adBlocker !== false && !cfg.browser && !out.adBlocker) problems.add('the ad blocker was not running');
