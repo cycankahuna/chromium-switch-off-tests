@@ -1,0 +1,90 @@
+name: Switch-off tests
+on:
+  workflow_dispatch:
+    inputs:
+      tests:
+        description: Only these test ids, separated by commas (empty runs all)
+        required: false
+        default: ''
+  push:
+    branches: [main]
+    paths: ['tests.json', 'run-test.mjs', 'sums.mjs', '.github/workflows/switch-off-tests.yml']
+permissions:
+  contents: read
+concurrency:
+  group: switch-off-tests
+  cancel-in-progress: true
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs:
+      ids: ${{ steps.list.outputs.ids }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: list
+        env:
+          ONLY: ${{ inputs.tests }}
+        run: |
+          ids=$(node -e "const only = (process.env.ONLY || '').split(',').map(s => s.trim()).filter(Boolean), all = JSON.parse(require('fs').readFileSync('tests.json', 'utf8')).tests.map(t => t.id); console.log(JSON.stringify(only.length ? all.filter(i => only.includes(i)) : all))")
+          echo "ids=$ids" >> "$GITHUB_OUTPUT"
+  test:
+    needs: list
+    runs-on: windows-2025
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        id: ${{ fromJson(needs.list.outputs.ids) }}
+    steps:
+      - name: Allow long file names
+        run: git config --system core.longpaths true
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: WebKit/Speedometer
+          ref: release/3.1
+          path: Speedometer
+      - name: Get the ready-made browser
+        shell: pwsh
+        run: |
+          curl.exe -sSfL -o helium.zip https://github.com/imputnet/helium-windows/releases/download/0.23.4.1/helium_0.23.4.1_x64-windows.zip
+          if ($LASTEXITCODE) { exit 1 }
+          7z x helium.zip -ohelium -y | Select-Object -Last 2
+          $exe = (Get-ChildItem helium -Recurse -File | Where-Object Name -in 'chrome.exe', 'helium.exe' | Select-Object -First 1).FullName
+          "HELIUM=$exe" >> $env:GITHUB_ENV
+          "browser: $exe"
+      - name: Get Google's build of the same version
+        if: contains(matrix.id, 'google-build')
+        shell: pwsh
+        run: |
+          curl.exe -sSfL -o google.zip https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.112/win64/chrome-win64.zip
+          if ($LASTEXITCODE) { exit 1 }
+          7z x google.zip -ogoogle -y | Select-Object -Last 2
+          "GOOGLE_BUILD=$((Get-ChildItem google -Recurse -Filter chrome.exe | Select-Object -First 1).FullName)" >> $env:GITHUB_ENV
+      - name: Run the test
+        run: node run-test.mjs ${{ matrix.id }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: result-${{ matrix.id }}
+          path: result.json
+          if-no-files-found: ignore
+  collect:
+    needs: test
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: found
+          pattern: result-*
+      - run: node collect.mjs found
+      - name: Save the tables in this repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results && git commit -q -m "Results of run ${{ github.run_number }}"
+          for i in 1 2 3 4 5; do git pull -q --rebase && git push -q && exit 0; sleep 5; done; exit 1
